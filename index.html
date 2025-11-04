@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Mi Clan de Apoyo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Importación de Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Importación del cliente de Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+    <style>
+        /* --- Estilos Generales --- */
+        :root {
+            --primary-color: #007bff;
+            --secondary-color: #6c757d;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --warning-color: #ffc107;
+            --light-color: #f8f9fa;
+            --dark-color: #343a40;
+            --border-radius: 8px;
+            --box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #e9ecef;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: var(--dark-color);
+        }
+
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        h1, h2, h3 {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        #app-container h1 {
+            font-family: 'Poppins', sans-serif;
+            font-weight: 700;
+            font-size: 2.2rem;
+            color: var(--primary-color);
+            text-transform: uppercase;
+        }
+
+        .jd-accent {
+            color: var(--danger-color);
+        }
+
+        /* --- Formularios y Inputs --- */
+        #login-container {
+            max-width: 400px;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: bold;
+        }
+
+        input[type="text"],
+        input[type="password"],
+        input[type="tel"],
+        select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ced4da;
+            border-radius: var(--border-radius);
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+        }
+
+        /* --- Botones --- */
+        .btn {
+            display: inline-block;
+            background-color: var(--primary-color);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            text-align: center;
+            text-decoration: none;
+            transition: background-color 0.3s ease;
+        }
+
+        .btn:hover {
+            background-color: #0056b3;
+        }
+
+        .btn-block {
+            width: 100%;
+        }
+
+        .btn-danger { background-color: var(--danger-color); }
+        .btn-danger:hover { background-color: #c82333; }
+        .btn-secondary { background-color: var(--secondary-color); }
+        .btn-secondary:hover { background-color: #5a6268; }
+        .btn-success { background-color: var(--success-color); }
+        .btn-success:hover { background-color: #218838; }
+
+        /* --- Alertas y Mensajes --- */
+        .alert {
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border: 1px solid transparent;
+            border-radius: var(--border-radius);
+        }
+
+        .alert-danger { color: #721c24; background-color: #f8d7da; border-color: #f5c6cb; }
+        .alert-success { color: #155724; background-color: #d4edda; border-color: #c3e6cb; }
+        .hidden { display: none !important; }
+
+        /* --- Layout de la App --- */
+        #app-container header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--light-color);
+            padding-bottom: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid var(--light-color);
+        }
+
+        .tab-button {
+            background: none;
+            border: none;
+            padding: 1rem 1.5rem;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: var(--secondary-color);
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .tab-button.active {
+            color: var(--primary-color);
+            border-bottom-color: var(--primary-color);
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* --- Tablas --- */
+        .table-container {
+            overflow-x: auto;
+            margin-top: 1rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        thead th {
+            background-color: var(--light-color);
+            font-weight: bold;
+        }
+
+        tbody tr:hover {
+            background-color: #f1f3f5;
+        }
+
+        .empty-message {
+            text-align: center;
+            color: var(--secondary-color);
+            font-style: italic;
+            padding: 2rem;
+        }
+
+        /* --- Estilos para el Panel de Administrador --- */
+        #admin-summary-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            border: 1px solid #dee2e6;
+            border-radius: var(--border-radius);
+        }
+
+        #admin-summary-list li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid #dee2e6;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        #admin-summary-list li:last-child {
+            border-bottom: none;
+        }
+
+        #admin-summary-list li:hover {
+            background-color: var(--light-color);
+        }
+
+        #admin-summary-list .summary-user {
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+
+        #admin-summary-list .summary-count {
+            background-color: var(--secondary-color);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.9rem;
+        }
+
+        /* --- Estilos para el Gráfico --- */
+        #chart-container {
+            position: relative;
+            height: 40vh;
+            width: 100%;
+            max-width: 700px;
+            margin: 2rem auto;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Contenedor de Login -->
+    <div id="login-container" class="container">
+        <h2>Iniciar Sesión</h2>
+        <form id="login-form">
+            <div class="form-group">
+                <label for="username">Usuario</label>
+                <input type="text" id="username" required>
+            </div>
+            <div class="form-group">
+                <label for="password">Contraseña</label>
+                <input type="password" id="password" required>
+            </div>
+            <button type="submit" class="btn btn-block">Entrar</button>
+            <p id="login-error" class="alert alert-danger hidden">Usuario o contraseña incorrectos.</p>
+        </form>
+    </div>
+
+    <!-- Contenedor de la Aplicación Principal -->
+    <div id="app-container" class="container hidden">
+        <header>
+            <h1>proyecto junior Díaz <span class="jd-accent">JD</span></h1>
+            <div>
+                <span id="user-info" style="margin-right: 1rem; font-weight: 600;"></span>
+                <button id="logout-btn" class="btn btn-danger">Cerrar Sesión</button>
+            </div>
+        </header>
+
+        <nav class="tabs">
+            <button id="show-form-btn" class="tab-button active">Registrar Miembros</button>
+            <button id="show-clan-btn" class="tab-button">Ver Mi Clan</button>
+            <button id="show-admin-btn" class="tab-button hidden">Administrador</button>
+        </nav>
+
+        <!-- Sección del Formulario -->
+        <section id="form-section" class="tab-content active">
+            <h2>Registrar Nueva Persona</h2>
+            <form id="supporter-form">
+                <div class="form-group">
+                    <label for="nombre">Nombre</label>
+                    <input type="text" id="nombre" required>
+                </div>
+                <div class="form-group">
+                    <label for="apellido">Apellido</label>
+                    <input type="text" id="apellido" required>
+                </div>
+                <div class="form-group">
+                    <label for="cedula">Cédula (11 dígitos)</label>
+                    <input type="text" id="cedula" inputmode="numeric" pattern="[0-9]{11}" maxlength="11" required>
+                </div>
+                <div class="form-group">
+                    <label for="telefono">Teléfono (10 dígitos)</label>
+                    <input type="tel" id="telefono" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" required>
+                </div>
+                <div class="form-group">
+                    <label for="centro_votacion">Centro de Votación</label>
+                    <input type="text" id="centro_votacion" required>
+                </div>
+                <div class="form-group">
+                    <label for="numero_mesa">Número de Mesa</label>
+                    <input type="text" id="numero_mesa" required>
+                </div>
+                <button type="submit" class="btn btn-block">Agregar a mi Clan</button>
+                <p id="form-success" class="alert alert-success hidden">¡Persona agregada exitosamente!</p>
+                <p id="duplicate-error" class="alert alert-danger hidden"></p>
+            </form>
+        </section>
+
+        <!-- Sección del Clan (Tabla) -->
+        <section id="clan-section" class="tab-content">
+            <h2>Mi Clan Registrado</h2>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Apellido</th>
+                            <th>Cédula</th>
+                            <th>Teléfono</th>
+                            <th>Centro de Votación</th>
+                            <th>Mesa</th>
+                        </tr>
+                    </thead>
+                    <tbody id="clan-tbody"></tbody>
+                </table>
+                <p id="empty-clan-message" class="empty-message hidden">Aún no hay personas registradas en tu clan.</p>
+            </div>
+        </section>
+
+        <!-- Sección de Administrador -->
+        <section id="admin-section" class="tab-content">
+            <h2>Panel de Administrador</h2>
+            
+            <div id="chart-container">
+                <canvas id="progressChart"></canvas>
+            </div>
+            
+            <h3>Crear Nuevo Usuario</h3>
+            <form id="create-user-form" style="margin-bottom: 2rem;">
+                <div class="form-group">
+                    <label for="new-username">Usuario</label>
+                    <input type="text" id="new-username" required>
+                </div>
+                <div class="form-group">
+                    <label for="new-password">Contraseña</label>
+                    <input type="password" id="new-password" required>
+                </div>
+                <div class="form-group">
+                    <label for="new-role">Nivel de Usuario</label>
+                    <select id="new-role" required>
+                        <option value="secundario">Secundario</option>
+                        <option value="administrador">Administrador</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-success">Crear Usuario</button>
+                <p id="user-create-success" class="alert alert-success hidden">Usuario creado exitosamente.</p>
+                <p id="user-create-error" class="alert alert-danger hidden">Error: El nombre de usuario ya existe.</p>
+            </form>
+
+            <h3>Resumen del Clan</h3>
+            <p>Haz clic en un usuario para ver los detalles.</p>
+            <ul id="admin-summary-list"></ul>
+            <p id="empty-summary-message" class="empty-message hidden">No hay miembros registrados por ningún usuario.</p>
+
+            <div id="admin-details-container" class="hidden">
+                <h3 id="admin-details-title"></h3>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nombre</th>
+                                <th>Apellido</th>
+                                <th>Cédula</th>
+                                <th>Centro</th>
+                                <th>Mesa</th>
+                            </tr>
+                        </thead>
+                        <tbody id="all-clan-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <button id="export-btn" class="btn btn-secondary hidden" style="margin-top: 2rem;">Exportar Datos (Columnas)</button>
+        </section>
+    </div>
+
+   <script>
+// --- CONFIGURACIÓN DE SUPABASE ---
+// Reemplaza con tu URL y tu clave 'anon' de Supabase
+const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+document.addEventListener('DOMContentLoaded', () => {
+    // --- Referencias a elementos del DOM ---
+    const loginContainer = document.getElementById('login-container');
+    const appContainer = document.getElementById('app-container');
+    const loginForm = document.getElementById('login-form');
+    const loginError = document.getElementById('login-error');
+    const logoutBtn = document.getElementById('logout-btn');
+    const userInfoSpan = document.getElementById('user-info');
+
+    const showFormBtn = document.getElementById('show-form-btn');
+    const showClanBtn = document.getElementById('show-clan-btn');
+    const showAdminBtn = document.getElementById('show-admin-btn');
+
+    const formSection = document.getElementById('form-section');
+    const clanSection = document.getElementById('clan-section');
+    const adminSection = document.getElementById('admin-section');
+
+    const supporterForm = document.getElementById('supporter-form');
+    const formSuccess = document.getElementById('form-success');
+    const duplicateError = document.getElementById('duplicate-error');
+    const clanTbody = document.getElementById('clan-tbody');
+    const emptyClanMessage = document.getElementById('empty-clan-message');
+
+    const createUserForm = document.getElementById('create-user-form');
+    const userCreateSuccess = document.getElementById('user-create-success');
+    const userCreateError = document.getElementById('user-create-error');
+    
+    const adminSummaryList = document.getElementById('admin-summary-list');
+    const emptySummaryMessage = document.getElementById('empty-summary-message');
+    const adminDetailsContainer = document.getElementById('admin-details-container');
+    const adminDetailsTitle = document.getElementById('admin-details-title');
+    const allClanTbody = document.getElementById('all-clan-tbody');
+    const exportBtn = document.getElementById('export-btn');
+
+    const cedulaInput = document.getElementById('cedula');
+    const telefonoInput = document.getElementById('telefono');
+    const submitBtn = supporterForm.querySelector('button[type="submit"]');
+
+    // --- Estado de la Aplicación ---
+    const CURRENT_USER_KEY = 'currentUser';
+    let currentUser = null;
+    let progressChart = null;
+    let currentGoal = 10;
+
+    // --- Funciones de Autenticación y Gestión de Usuarios ---
+    const checkLoginStatus = async () => {
+        const userJson = localStorage.getItem(CURRENT_USER_KEY);
+        if (userJson) {
+            currentUser = JSON.parse(userJson);
+            showApp();
+        }
+    };
+
+    const showApp = () => {
+        loginContainer.classList.add('hidden');
+        appContainer.classList.remove('hidden');
+        userInfoSpan.textContent = `(${currentUser.username})`;
+        setupUIForRole();
+        renderClan();
+    };
+
+    const showLogin = () => {
+        appContainer.classList.add('hidden');
+        loginContainer.classList.remove('hidden');
+        currentUser = null;
+    };
+
+    const setupUIForRole = () => {
+        if (currentUser.role === 'administrador') {
+            showAdminBtn.classList.remove('hidden');
+            exportBtn.classList.remove('hidden');
+        } else {
+            showAdminBtn.classList.add('hidden');
+            exportBtn.classList.add('hidden');
+        }
+    };
+
+    loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+        
+        const { data, error } = await supabase
+            .from('users')
+            .select('*')
+            .eq('username', username)
+            .eq('password', password)
+            .single();
+
+        if (error || !data) {
+            loginError.classList.remove('hidden');
+        } else {
+            currentUser = data;
+            localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(data));
+            loginError.classList.add('hidden');
+            showApp();
+        }
+    });
+
+    logoutBtn.addEventListener('click', () => {
+        if (confirm('¿Estás seguro de que deseas cerrar sesión?')) {
+            localStorage.removeItem(CURRENT_USER_KEY);
+            showLogin();
+        }
+    });
+
+    // --- Lógica de Pestañas ---
+    const switchTab = (activeBtn, activeSection) => {
+        document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(section => section.classList.remove('active'));
+        activeBtn.classList.add('active');
+        activeSection.classList.add('active');
+    };
+
+    showFormBtn.addEventListener('click', () => switchTab(showFormBtn, formSection));
+    showClanBtn.addEventListener('click', () => {
+        switchTab(showClanBtn, clanSection);
+        renderClan();
+    });
+    showAdminBtn.addEventListener('click', () => {
+        switchTab(showAdminBtn, adminSection);
+        renderAdminSummary();
+        if (currentUser.role === 'administrador') {
+            updateChart();
+        }
+    });
+
+    // --- Validación en tiempo real ---
+    cedulaInput.addEventListener('input', (e) => {
+        e.target.value = e.target.value.replace(/\D/g, '').slice(0, 11);
+        duplicateError.classList.add('hidden');
+    });
+    telefonoInput.addEventListener('input', (e) => e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10));
+
+    // --- Lógica del Formulario de Registro de Miembros ---
+    supporterForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const clean = (str) => str.trim();
+        const newCedula = clean(cedulaInput.value);
+        
+        // Verificar duplicado
+        const { data: existingMember, error: fetchError } = await supabase
+            .from('clan_members')
+            .select('*, users!inner(username)')
+            .eq('cedula', newCedula)
+            .single();
+
+        if (fetchError && fetchError.code !== 'PGRST116') { // PGRST116 es "not found"
+            console.error('Error checking duplicate:', fetchError);
+            return;
+        }
+
+        if (existingMember) {
+            if (existingMember.users.username === currentUser.username) {
+                duplicateError.textContent = 'Error: Esta persona ya está registrada en tu clan.';
+            } else {
+                duplicateError.textContent = 'Error: Esta persona ya está registrada en otro clan.';
+            }
+            duplicateError.classList.remove('hidden');
+            formSuccess.classList.add('hidden');
+            return;
+        }
+
+        const newSupporter = {
+            nombre: clean(document.getElementById('nombre').value),
+            apellido: clean(document.getElementById('apellido').value),
+            cedula: newCedula,
+            telefono: clean(telefonoInput.value),
+            centro_votacion: clean(document.getElementById('centro_votacion').value),
+            numero_mesa: clean(document.getElementById('numero_mesa').value),
+            added_by: currentUser.id, // Usar el ID del usuario
+        };
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Guardando...';
+
+        const { error: insertError } = await supabase.from('clan_members').insert([newSupporter]);
+
+        setTimeout(() => {
+            if (insertError) {
+                console.error('Error inserting member:', insertError);
+                alert('Hubo un error al guardar. Inténtalo de nuevo.');
+            } else {
+                formSuccess.classList.remove('hidden');
+                setTimeout(() => formSuccess.classList.add('hidden'), 3000);
+                supporterForm.reset();
+                if (currentUser.role === 'administrador') updateChart();
+            }
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Agregar a mi Clan';
+        }, 500);
+    });
+
+    // --- Lógica del Formulario de Creación de Usuarios (Admin) ---
+    createUserForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const newUsername = document.getElementById('new-username').value;
+        const newPassword = document.getElementById('new-password').value;
+        const newRole = document.getElementById('new-role').value;
+
+        const { data, error } = await supabase.from('users').insert([{ username: newUsername, password: newPassword, role: newRole }]);
+        
+        if (error) {
+            userCreateError.classList.remove('hidden');
+            userCreateSuccess.classList.add('hidden');
+        } else {
+            userCreateSuccess.classList.remove('hidden');
+            userCreateError.classList.add('hidden');
+            setTimeout(() => userCreateSuccess.classList.add('hidden'), 3000);
+            createUserForm.reset();
+        }
+    });
+
+    // --- Funciones de Renderizado ---
+    const renderClan = async () => {
+        const { data: myClan, error } = await supabase
+            .from('clan_members')
+            .select('*')
+            .eq('added_by', currentUser.id);
+        
+        clanTbody.innerHTML = '';
+        if (error || !myClan || myClan.length === 0) {
+            emptyClanMessage.classList.remove('hidden');
+            return;
+        }
+        emptyClanMessage.classList.add('hidden');
+        myClan.forEach(p => {
+            clanTbody.innerHTML += `<tr><td>${p.nombre}</td><td>${p.apellido}</td><td>${p.cedula}</td><td>${p.telefono}</td><td>${p.centro_votacion}</td><td>${p.numero_mesa}</td></tr>`;
+        });
+    };
+    
+    const renderAdminSummary = async () => {
+        const { data: allMembers, error } = await supabase
+            .from('clan_members')
+            .select('*, users!inner(username, id)');
+        
+        adminSummaryList.innerHTML = '';
+        adminDetailsContainer.classList.add('hidden');
+        
+        if (error || !allMembers || allMembers.length === 0) {
+            emptySummaryMessage.classList.remove('hidden');
+            return;
+        }
+        emptySummaryMessage.classList.add('hidden');
+
+        const counts = {};
+        allMembers.forEach(m => {
+            const username = m.users.username;
+            const userId = m.users.id;
+            counts[username] = { count: (counts[username]?.count || 0) + 1, id: userId };
+        });
+
+        for (const user in counts) {
+            const li = document.createElement('li');
+            li.innerHTML = `
+                <span class="summary-user" data-userid="${counts[user].id}" data-username="${user}">${user}</span>
+                <span class="summary-count">${counts[user].count}</span>
+            `;
+            adminSummaryList.appendChild(li);
+        }
+    };
+
+    adminSummaryList.addEventListener('click', (e) => {
+        if (e.target.classList.contains('summary-user')) {
+            const username = e.target.dataset.username;
+            const userId = e.target.dataset.userid;
+            showUserDetails(username, userId);
+        }
+    });
+
+    const showUserDetails = async (username, userId) => {
+        const { data: userMembers, error } = await supabase
+            .from('clan_members')
+            .select('*')
+            .eq('added_by', userId);
+        
+        adminDetailsTitle.textContent = `Personal agregado por: ${username}`;
+        allClanTbody.innerHTML = '';
+        if (userMembers) {
+            userMembers.forEach(p => {
+                allClanTbody.innerHTML += `<tr><td>${p.nombre}</td><td>${p.apellido}</td><td>${p.cedula}</td><td>${p.centro_votacion}</td><td>${p.numero_mesa}</td></tr>`;
+            });
+        }
+        adminDetailsContainer.classList.remove('hidden');
+    };
+
+    // --- Lógica del Gráfico Dinámico ---
+    const updateChart = async () => {
+        const { data: allMembers, error } = await supabase
+            .from('clan_members')
+            .select('*, users!inner(username)');
+        
+        if (error || !allMembers) return;
+
+        const counts = {};
+        allMembers.forEach(m => {
+            const username = m.users.username;
+            counts[username] = (counts[username] || 0) + 1;
+        });
+
+        const labels = Object.keys(counts);
+        const data = Object.values(counts);
+
+        if (currentGoal === 10 && data.some(count => count >= 10)) {
+            currentGoal = 30;
+        }
+        const goalData = labels.map(() => currentGoal);
+
+        const ctx = document.getElementById('progressChart').getContext('2d');
+        if (progressChart) {
+            progressChart.data.labels = labels;
+            progressChart.data.datasets[0].data = data;
+            progressChart.data.datasets[1].data = goalData;
+            progressChart.update('active');
+        } else {
+            progressChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: 'Personas Agregadas', data: data, backgroundColor: 'rgba(0, 123, 255, 0.6)', borderColor: 'rgba(0, 123, 255, 1)', borderWidth: 1 },
+                        { label: `Meta: ${currentGoal}`, data: goalData, type: 'line', borderColor: 'rgba(255, 99, 132, 1)', borderWidth: 2, fill: false, pointRadius: 0, tension: 0 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true, suggestedMax: currentGoal > 10 ? 35 : 15 } },
+                    plugins: { legend: { display: true, position: 'top' }, tooltip: { mode: 'index', intersect: false } },
+                    animation: { duration: 1000, easing: 'easeInOutQuad' }
+                }
+            });
+        }
+    };
+
+    // --- Función de Exportar a TXT ---
+    exportBtn.addEventListener('click', async () => {
+        const { data: clan, error } = await supabase.from('clan_members').select('*, users!inner(username)');
+        if (error || !clan || clan.length === 0) {
+            alert('No hay datos para exportar.');
+            return;
+        }
+        const headers = ['nombre', 'apellido', 'cedula', 'telefono', 'centro_votacion', 'numero_mesa', 'agregado_por'];
+        let fileContent = '';
+        headers.forEach(header => {
+            fileContent += header;
+            clan.forEach(member => {
+                const value = header === 'agregado_por' ? member.users.username : member[header];
+                fileContent += '\n' + value;
+            });
+            fileContent += '\n\n';
+        });
+        const blob = new Blob([fileContent], { type: 'text/plain;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'todo-el-clan-por-columnas.txt'; a.style.display = 'none';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    });
+
+    // Inicializar la aplicación
+    checkLoginStatus();
+});
+</script>
+</body>
+</html>
